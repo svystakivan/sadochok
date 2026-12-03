@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Садочок</title>
+<style>
+:root{--bg:#f6f5f1;--cd:#fff;--tx:#1d1d1b;--mu:#77756e;--ac:#2f7d5b;--in:#cfeadb;--out:#e4e2db;--bd:#dedbd2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--cd:#232321;--tx:#f0eee8;--mu:#9a978d;--ac:#5cc190;--in:#24432f;--out:#2e2d2a;--bd:#383632;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171716;--cd:#232321;--tx:#f0eee8;--mu:#9a978d;--ac:#5cc190;--in:#24432f;--out:#2e2d2a;--bd:#383632;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:12px}
+button{font:inherit;color:inherit;background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+.seg{display:flex;gap:6px;margin-bottom:10px}.seg button{flex:1;font-weight:600}
+.seg button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.nav{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
+.nav b{font-size:18px;text-transform:capitalize}.nav button{width:44px}
+.g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.w{text-align:center;color:var(--mu);font-size:12px}
+.c{aspect-ratio:1/1.1;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-radius:10px;background:var(--cd)}
+.c.in{background:var(--in)}.c.out{background:var(--out)}.c.today{outline:2px solid var(--ac)}.c.e{visibility:hidden}
+.c b{font-size:14px}.c i{font-style:normal;font-size:11px;line-height:1;min-height:12px}
+.leg{color:var(--mu);font-size:12px;margin-top:8px}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st div{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:10px}
+.st b{display:block;font-size:24px}.st span{color:var(--mu);font-size:13px}
+.nl{margin-top:12px}.nl div{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:6px;white-space:pre-wrap}
+.nl small{color:var(--mu);display:block}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:5}
+.ov.on{display:flex}
+.sh{background:var(--bg);width:100%;max-width:520px;margin:0 auto;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));max-height:90%;overflow:auto}
+.sh h3{margin:0 0 10px;text-transform:capitalize}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.row button{flex:1;min-width:46%}
+.row button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+textarea{width:100%;min-height:80px;font:inherit;background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px}
+.ph{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.th{position:relative}.th img{width:84px;height:84px;object-fit:cover;border-radius:10px;display:block}
+.th.big{width:100%}.th.big img{width:100%;height:auto}
+.th button{position:absolute;top:2px;right:2px;padding:0 8px;border-radius:50%}
+.lb{display:block;text-align:center;border:1px dashed var(--bd);border-radius:12px;padding:10px;margin-bottom:10px}
+.dn{width:100%;background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+</style></head><body>
+<div class="seg" id="kids"></div>
+<div class="seg" id="tabs"></div>
+<div class="nav"><button onclick="mv(-1)">‹</button><b id="mt"></b><button onclick="mv(1)">›</button></div>
+<div id="main"></div>
+<div class="ov" id="ov"><div class="sh" id="sh"></div></div>
+<script>
+const KIDS=['Дам’ян','Даруся'],SY=[['s','🤧','Сопли'],['k','😷','Кашель'],['t','🌡️','Температура'],['d','👩‍⚕️','Був у лікаря']];
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+let kid=0,tab='cal',sel=null,cur=new Date();cur.setDate(1);
+let D={};try{D=JSON.parse(localStorage.getItem('kd')||'{}')}catch(e){}
+function save(){try{localStorage.setItem('kd',JSON.stringify(D))}catch(e){alert('Не вдалося зберегти дані')}}
+let db=null;
+const idb=new Promise(r=>{try{const q=indexedDB.open('kdp',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>{db=q.result;r()};q.onerror=()=>r()}catch(e){r()}});
+const pop=(m,f)=>new Promise(r=>{try{const t=db.transaction('p',m==='get'?'readonly':'readwrite'),q=f(t.objectStore('p'));t.oncomplete=()=>r(q&&q.result);t.onerror=()=>r()}catch(e){r()}});
+const K=(d,k)=>d+'|'+k,E=d=>D[K(d,kid)]||(D[K(d,kid)]={a:'',s:[],n:'',p:[]});
+function clean(d){const e=D[K(d,kid)];if(e&&!e.a&&!e.s.length&&!e.n&&!e.p.length)delete D[K(d,kid)]}
+const ds=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+function mv(n){cur.setMonth(cur.getMonth()+n);render()}
+function render(){
+ $('#kids').innerHTML=KIDS.map((k,i)=>`<button class="${i==kid?'on':''}" onclick="kid=${i};render()">${i?'👧':'👦'} ${k}</button>`).join('');
+ $('#tabs').innerHTML=[['cal','📅 Календар'],['st','📊 Місяць']].map(t=>`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join('');
+ $('#mt').textContent=cur.toLocaleDateString('uk-UA',{month:'long',year:'numeric'});
+ tab=='cal'?cal():stats();
+}
+function cal(){
+ const y=cur.getFullYear(),m=cur.getMonth(),n=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7,t=new Date();
+ let h='<div class="g">'+['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(x=>`<div class="w">${x}</div>`).join('');
+ for(let i=0;i<off;i++)h+='<div class="c e"></div>';
+ for(let d=1;d<=n;d++){const k=ds(y,m,d),e=D[K(k,kid)]||{s:[],p:[]};
+  const ic=SY.filter(s=>e.s.includes(s[0])).map(s=>s[1]).join('')+(e.n||e.p.length?'📝':'');
+  h+=`<button class="c ${e.a||''} ${t.getFullYear()==y&&t.getMonth()==m&&t.getDate()==d?'today':''}" onclick="openD('${k}')"><b>${d}</b><i>${ic}</i></button>`}
+ $('#main').innerHTML=h+'</div><div class="leg">Зелений — був у садочку · сірий — вдома · натисніть день, щоб відмітити</div>';
+}
+function stats(){
+ const p=`${cur.getFullYear()}-${pad(cur.getMonth()+1)}-`,c={in:0,out:0,s:0,k:0,t:0,d:0,iS:0,iK:0},L=[];
+ Object.keys(D).filter(k=>k.startsWith(p)&&k.endsWith('|'+kid)).sort().forEach(k=>{const e=D[k];
+  if(e.a=='in')c.in++;if(e.a=='out')c.out++;
+  ['s','k','t','d'].forEach(x=>{if(e.s.includes(x))c[x]++});
+  if(e.a=='in'&&e.s.includes('s'))c.iS++;if(e.a=='in'&&e.s.includes('k'))c.iK++;
+  if(e.n)L.push([k.split('|')[0],e.n])});
+ const B=[['in','Днів у садочку'],['out','Днів вдома'],['s','Днів із соплями'],['k','Днів із кашлем'],['iS','У садочку з соплями'],['iK','У садочку з кашлем'],['t','Днів з температурою'],['d','Візитів до лікаря']];
+ $('#main').innerHTML='<div class="st">'+B.map(b=>`<div><b>${c[b[0]]}</b><span>${b[1]}</span></div>`).join('')+'</div>'+
+ (L.length?'<div class="nl"><b>Нотатки та лікування</b>'+L.map(l=>`<div><small>${l[0].split('-').reverse().join('.')}</small>${l[1].replace(/</g,'&lt;')}</div>`).join('')+'</div>':'');
+}
+function openD(d){sel=d;sheet();$('#ov').classList.add('on')}
+function closeD(){clean(sel);save();$('#ov').classList.remove('on');render()}
+function sheet(){
+ const e=E(sel),dt=new Date(sel+'T12:00:00');
+ $('#sh').innerHTML=`<h3>${KIDS[kid]} · ${dt.toLocaleDateString('uk-UA',{weekday:'long',day:'numeric',month:'long'})}</h3>
+ <div class="row"><button class="${e.a=='in'?'on':''}" onclick="setA('in')">🏫 Був у садочку</button><button class="${e.a=='out'?'on':''}" onclick="setA('out')">🏠 Вдома</button></div>
+ <div class="row">${SY.map(s=>`<button class="${e.s.includes(s[0])?'on':''}" onclick="tg('${s[0]}')">${s[1]} ${s[2]}</button>`).join('')}</div>
+ <textarea placeholder="Нотатки, призначене лікування…" oninput="E(sel).n=this.value;save()">${e.n.replace(/</g,'&lt;')}</textarea>
+ <div class="ph" id="ph"></div>
+ <label class="lb">📷 Додати фото (рецепт)<input type="file" accept="image/*" hidden onchange="addP(this)"></label>
+ <button class="dn" onclick="closeD()">Готово</button>`;
+ e.p.forEach(async id=>{await idb;const v=await pop('get',s=>s.get(id));if(!v)return;
+  const w=document.createElement('div');w.className='th';w.innerHTML=`<img src="${v}"><button onclick="delP('${id}')">×</button>`;
+  w.querySelector('img').onclick=()=>w.classList.toggle('big');$('#ph')&&$('#ph').appendChild(w)});
+}
+function setA(a){const e=E(sel);e.a=e.a==a?'':a;save();sheet()}
+function tg(x){const e=E(sel),i=e.s.indexOf(x);i<0?e.s.push(x):e.s.splice(i,1);save();sheet()}
+function addP(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{const im=new Image();im.onload=async()=>{const s=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');
+  c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  await idb;const id='p'+Date.now();await pop('put',st=>st.put(c.toDataURL('image/jpeg',.7),id));E(sel).p.push(id);save();sheet()};im.src=r.result};r.readAsDataURL(f)}
+async function delP(id){if(!confirm('Видалити фото?'))return;await idb;await pop('del',s=>s.delete(id));const e=E(sel);e.p=e.p.filter(x=>x!=id);save();sheet()}
+render();
+</script></body></html>
